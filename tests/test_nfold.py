@@ -38,11 +38,10 @@ def test_G_minus4():
     assert abs(g - 5.0) < 0.5
 
 
-@pytest.mark.xfail(strict=True, reason="stage-3 G(0) = 0.665 is a single L = 32 run; an ensemble of the same "
-                   "discrete code gives 0.563 +- 0.008 (see docs/stage4_report.md, T0)")
-def test_G0_stage3_table():
+def test_G0():
+    """Reference corrected after T1 review: 0.57 +- 0.01 (stage-3 0.665 was a single run)."""
     g, dg = _G(0, 3000, 0.1, 16)
-    assert abs(g - 0.66) < 0.05
+    assert abs(g - 0.57) < 0.01
 
 
 def test_G0_matches_discrete_glauber_ensemble():

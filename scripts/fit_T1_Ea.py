@@ -10,7 +10,13 @@ Also:
     with 2H/3, and tau_slow / tau_N;
   * T1(c): position of the maximum of E_a(H) from a weighted parabola through the L = 16 slopes on
     2.25 <= H <= 3.5 (error by resampling the slopes within their errors).
-Writes data/T1_Ea_fits.csv, data/T1_fastmode.csv, data/T1_Hmax.csv.
+  * P6' (review of T1): tau_N = A (rho/P_esc(rho)) exp[(2 Delta_m + E_hop)/T] with the measured rho_m
+    and no free parameter besides the amplitude A (src/pesc.py; c = c_geo, 1, 2).  Reported per (L, H):
+    the Arrhenius slope implied by P6' on the same points, the measured slope, the amplitude-only fit
+    (chi2/dof) and the residual slope of ln tau_N - ln(rho/P_esc) - (2 Delta_m + E_hop)/T;
+  * P5' (crossover form of the density): slope of -ln(rho^2/P_esc) vs 1/T against 2 Delta_m.
+Writes data/T1_Ea_fits.csv, data/T1_fastmode.csv, data/T1_Hmax.csv, data/T1_P6prime.csv and
+data/Ea_fits.csv (L = 16 ensemble fits; replaces the stage-3 single-run file).
 """
 import os, sys, csv
 import numpy as np
@@ -18,6 +24,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 from husimi import Ea_prediction  # noqa: E402
+from pesc import P_esc, R_over_a, C_SET, barrier_full  # noqa: E402
 
 IN = os.path.join(ROOT, "data", "T1_pyrochlore_tau.csv")
 
@@ -159,5 +166,63 @@ def main():
                 r["H_max_cusp"], r["dH_max_cusp"], r["cusp_slope_left"], r["cusp_slope_right"]))
 
 
+def p6prime(D):
+    out = []
+    for L in sorted({int(r["L"]) for r in D}):
+        for H in sorted({r["H"] for r in D}):
+            if H == 0:
+                continue
+            G = [r for r in D if r["L"] == L and r["H"] == H and r["eq_ok"] and r["fs_ok"] and r["len_ok"]]
+            if len(G) < 3:
+                continue
+            iT = np.array([1 / r["T"] for r in G]); rho = np.array([r["rho_m"] for r in G])
+            tau = np.array([r["tauN_tail"] for r in G]); s = np.array([r["dtauN_tail"] for r in G]) / tau
+            Bh = float(barrier_full(H))
+            Eraw, dEraw, _, _, _ = wfit(iT, np.log(tau), s)
+            for cname, c in C_SET.items():
+                u = np.log(rho / P_esc(rho, c)) + Bh * iT          # P6' prediction of ln tau_N - ln A
+                Ed, _, _, _, _ = wfit(iT, u, s)                     # slope implied by P6' on these points
+                y = np.log(tau) - u
+                w = 1 / s ** 2
+                lnA = np.sum(w * y) / np.sum(w)
+                chi = np.sum(w * (y - lnA) ** 2) / (len(y) - 1)
+                rs, drs, _, _, _ = wfit(iT, y, s)
+                r5 = np.log(rho ** 2 / P_esc(rho, c))
+                g5, dg5, _, _, _ = wfit(iT, -r5, np.array([r["drho_m"] for r in G]) / rho * 2)
+                out.append({"L": L, "H": H, "c": cname, "n": len(G), "barrier_2Dm_Ehop": Bh,
+                            "Ea_meas": Eraw, "dEa_meas": dEraw, "Ea_P6prime": Ed,
+                            "rel_diff": (Eraw - Ed) / Ed, "sigma": (Eraw - Ed) / dEraw,
+                            "lnA": lnA, "chi2_amp_only": chi, "resid_slope": rs, "dresid_slope": drs,
+                            "R_over_a_min": R_over_a(rho, c).min(), "R_over_a_max": R_over_a(rho, c).max(),
+                            "P_esc_max": P_esc(rho, c).max(), "P5p_slope": g5, "dP5p_slope": dg5,
+                            "P5p_pred_2Dm": 2 * (6 - H) / 3, "fpin_min": min(r["fpin"] for r in G)})
+    with open(os.path.join(ROOT, "data", "T1_P6prime.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, list(out[0].keys())); w.writeheader(); w.writerows(out)
+    print("\nP6' (tau_tail):  L  H   c   E_meas        E_P6'  diff   sigma | chi2(A only) resid slope | P5' slope (2Dm)")
+    for r in out:
+        print("%2d %5.2f %3s %5.2f+-%4.2f %5.2f %+5.1f%% %+5.1f | %6.1f %+5.2f+-%4.2f | %5.2f+-%4.2f (%.2f)  R/a %.1f-%.1f" % (
+            r["L"], r["H"], r["c"], r["Ea_meas"], r["dEa_meas"], r["Ea_P6prime"], 100 * r["rel_diff"], r["sigma"],
+            r["chi2_amp_only"], r["resid_slope"], r["dresid_slope"], r["P5p_slope"], r["dP5p_slope"], r["P5p_pred_2Dm"],
+            r["R_over_a_min"], r["R_over_a_max"]))
+
+
+def ensemble_Ea_file():
+    """data/Ea_fits.csv: L = 16 ensemble fits in the stage-3 column layout (+ errors, n, P6')."""
+    F = [r for r in csv.DictReader(open(os.path.join(ROOT, "data", "T1_Ea_fits.csv"))) if r["L"] == "16"]
+    P = {(r["H"], r["c"]): r for r in csv.DictReader(open(os.path.join(ROOT, "data", "T1_P6prime.csv"))) if r["L"] == "16"}
+    with open(os.path.join(ROOT, "data", "Ea_fits.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["H", "Ea_pred", "Ea_raw", "dEa_raw", "Ea_logcorr", "dEa_logcorr", "rho_gap", "drho_gap",
+                    "Delta_m", "rho_gap_pred", "Ea_P6prime_cgeo", "Ea_P6prime_c1", "Ea_P6prime_c2", "n_points", "source"])
+        for r in F:
+            H = float(r["H"]); hk = r["H"]
+            e = [P[(hk, c)]["Ea_P6prime"] if (hk, c) in P else "" for c in ("geo", "1", "2")]
+            w.writerow([H, r["Ea_pred"], r["Ea_raw_tail"], r["dEa_raw_tail"], r["Ea_log_tail"], r["dEa_log_tail"],
+                        r["rho_gap"], r["drho_gap"], (6 - H) / 3 if H > 0 else 2.0, r["rho_gap_pred"], *e, r["n_used"],
+                        "stage-4 T1, L = 16, 8 replicas, tau_tail (data/T1_pyrochlore_tau.csv)"])
+
+
 if __name__ == "__main__":
     main()
+    p6prime(load())
+    ensemble_Ea_file()
