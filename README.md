@@ -29,6 +29,7 @@ check, is kept in the Claude Doc
 | `src/kasteleyn_monomers.py` | Exact two-monomer correlation Z2(r)/Z0 of the honeycomb dimer model (Kasteleyn, liquid cylinder) |
 | `src/tm_monomer_dimer.py` | Strip transfer matrix of the honeycomb monomer-dimer (scaling) model: exact rho_m(x) |
 | `src/tm_six_vertex.py` | Six-vertex (square ice) transfer matrix: monopole exponent from the conformal gap |
+| `src/monomer_walk.c` | Single mobile monomer in a dimer background (worm-equilibrated), opposite monomer fixed: D(L) |
 | `src/honeycomb_md_ramp.c` | Driven honeycomb model: work along a protocol x(t) (T4) |
 | `src/tiafm_nfold.c`, `src/square_ice_nfold.c` | T3 contrast models: triangular Ising antiferromagnet, square ice with monopole cost |
 | `src/pesc.py` | Pair-escape factor P_esc(rho) of P6′ (g = 1/2, c fixed from the honeycomb geometry, c_geo = 0.806) |
@@ -36,7 +37,7 @@ check, is kept in the Claude Doc
 | `data/` | CSV outputs (see below) |
 | `figures/` | Figure scripts and outputs |
 | `tests/` | Unit tests reproducing the stage-3 values and the equivalence of the n-fold and discrete codes |
-| `docs/stage4_report.md` | Stage-4 results (T1–T4 done) |
+| `docs/stage4_report.md` | Stage-4 report (closed): summary table at the top |
 
 ## Reproduce
 
@@ -71,6 +72,9 @@ python3 scripts/run_T4.py plan               # data/T4_plan.json, T4_zeta.csv (e
 python3 scripts/run_T4.py run                # data/T4_runs.csv (~5 core-h)
 python3 scripts/fit_T4.py                    # data/T4_summary.csv, T4_runs_annotated.csv
 python3 figures/fig_T4_dissipation.py        # figures/fig_T4_dissipation.{png,pdf}
+# after the T4 review:
+python3 scripts/T4_refine.py                 # data/T2_tau_full.csv, T4_runs_refined.csv, T4_dF.json
+python3 scripts/run_Dmonomer.py              # data/Dmonomer_msd.csv, Dmonomer_fits.csv, Dmonomer_params.json (minutes)
 # stage 3 (single runs, superseded; outputs in data/stage3/):
 python3 scripts/run_G_scaling.py; python3 scripts/run_pyrochlore_tau.py 12 --H 0 1 1.5 2 2.5 3 --k 4 4.75 5.5 6.25 7 --fac 1500 --pref 0.2
 python3 scripts/run_pyrochlore_tau.py 8 --H 0 1 1.5 2 2.5 3 3.5 4 4.5 5 --k 4 5 6 7 8 --fac 2000 --pref 0.1; python3 scripts/fit_Ea.py
@@ -95,6 +99,9 @@ Korean labels (to be replaced by English labels for the manuscript).
 | `data/exact_thermo.csv` | W, x, f, n_d, Var(N_d)/N_v, S | transfer-matrix thermodynamics for T4 |
 | `data/T4_plan.json`, `data/T4_zeta.csv` | end points, dS, thermodynamic lengths, protocol tables; friction zeta(x) | T4 inputs (fixed before the runs) |
 | `data/T4_runs.csv`, `data/T4_runs_annotated.csv`, `data/T4_summary.csv` | Sigma ± stat, beta dF ± sys, prediction, ratio, Var(beta W); r*, gains | T4 |
+| `data/T2_tau_full.csv` | L, x, G_int, window, C(W), tau_tail, tau_full ± err | tau_int including the tail (friction definition) |
+| `data/T4_runs_refined.csv`, `data/T4_dF.json` | Sigma with three beta dF, ratios to the G_int and tail-included predictions, Var(beta W)/2 Sigma | T4 after review |
+| `data/Dmonomer_msd.csv`, `data/Dmonomer_fits.csv`, `data/Dmonomer_params.json` | MSD(t) per L; D(L) per window, drift check; ln D vs ln L | optional task D(L) |
 | `data/stage3/` | stage-3 single-run files (G_scaling, pyrochlore_tau_L8/L12, Ea_fits) | kept for reference only |
 | `data/T1_pyrochlore_tau.csv` | L, H, T, rho_m, fpin, tauN/tauM (int, tail) ± err, C_M two-exp fit, checks, seed, commit | stage 4, n-fold, L = 8, 12, 16, 8 replicas |
 | `data/T1_corr_curves.csv` | L, H, T, obs, t, C | replica-combined C_M, C_N |
@@ -113,5 +120,5 @@ Seeds and run parameters are fixed in the scripts. Record the commit hash with a
 
 ## Status
 
-Stage 3 (small calculations) is done. Stage 4 (`docs/stage4_request.md`): T1–T4 and the exact checks (g, rho_m, thermodynamics) are done, see `docs/stage4_report.md`.
+Stage 3 (small calculations) is done. Stage 4 (`docs/stage4_request.md`): Stage 4 is closed (`docs/stage4_report.md`, summary at the top). Next: stage 5 (paper figures with English labels) and stage 7 (reference check).
 The repository stays private until submission. License: MIT.
