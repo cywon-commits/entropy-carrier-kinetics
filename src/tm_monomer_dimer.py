@@ -89,3 +89,14 @@ def rho_m(W, x, h=1e-4):
     lz = -2.0 * x / 3.0
     fp = free_energy(W, np.exp(lz + h)); fm = free_energy(W, np.exp(lz - h))
     return 1.0 - 2.0 * (fp - fm) / (2 * h)
+
+
+def thermo(W, x, h=0.02):
+    """f (= ln Z / N_v), n_d = <N_d>/N_v = df/dln zeta, v = Var(N_d)/N_v = d2f/dln zeta^2, and the entropy per
+    vertex S = f + (2x/3) n_d, from a five-point stencil in ln zeta (step h)."""
+    lz = -2.0 * x / 3.0
+    fs = [free_energy(W, np.exp(lz + k * h)) for k in (-2, -1, 0, 1, 2)]
+    f = fs[2]
+    d1 = (fs[0] - 8 * fs[1] + 8 * fs[3] - fs[4]) / (12 * h)
+    d2 = (-fs[0] + 16 * fs[1] - 30 * fs[2] + 16 * fs[3] - fs[4]) / (12 * h * h)
+    return f, d1, d2, f + (2.0 * x / 3.0) * d1

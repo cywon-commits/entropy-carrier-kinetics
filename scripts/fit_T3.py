@@ -110,6 +110,11 @@ def main():
         sig = np.array([r["sigma_M"] for r in P]); dsig = np.array([r["dsigma_M"] for r in P])
         out.append(row("square ice", L, "P6a: d ln(sigma_M/rho_m) / d(Delta/T)",
                        *wfit(k, np.log(sig / rho), np.hypot(dsig / sig, drho / rho)), 0.0))
+        kp = wfit(np.log(rho), np.log(sig / rho), np.hypot(dsig / sig, drho / rho))
+        out.append(row("square ice", L, "kappa: sigma_M/rho_m ~ rho_m^kappa (E_hop = 0)", *kp, 0.0))
+        tt = np.array([r["tauN_tail"] for r in P]); dtt = np.array([r["dtauN_tail"] for r in P])
+        out.append(row("square ice", L, "capture rate k = 1/(2 tau_N rho): exponent lambda, k ~ rho^lambda (observation)",
+                       *wfit(np.log(rho), -np.log(2 * tt * rho), np.hypot(dtt / tt, drho / rho)), np.nan))
         tP = np.array([r["tauP_tail"] for r in P]); tN = np.array([r["tauN_tail"] for r in P])
         out.append(row("square ice", L, "tau_P/tau_N (tail), mean over points", float(np.mean(tP / tN)), float(np.std(tP / tN)), np.nan, len(P), np.nan))
     PC = load("T3c_pair_corr.csv")

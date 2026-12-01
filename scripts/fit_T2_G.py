@@ -13,7 +13,9 @@ x <= -5 is reported as a sensitivity check).  P_esc from src/pesc.py with c = c_
    the measured rho), per (L, x); C_{same}(r) the same way.
 4. Saturated side x >= 2: mean and range of G.
 5. P6a (review of T2): sigma_M / rho_m ~ exp(-E_hop/T); honeycomb d ln(sigma_M/rho_m)/d|x| = -2/3, with
-   sigma_M = chi_P/tau_P (weighted fit; 'value' holds the unweighted slope).
+   sigma_M = chi_P/tau_P (weighted fit; 'value' holds the unweighted slope).  Also kappa in
+   sigma_M/rho_m = A exp(-E_hop/T) rho_m^kappa, and (observation only) the effective density exponent lambda of
+   the capture rate k = Gamma_c/rho^2 = 1/(2 tau rho): k exp(E_hop/T) ~ rho^lambda.
 6. Size dependence: z = (G_L - G_L')/sqrt(err^2 + err'^2) for L = 32/64 and 64/128 at equal x.
 Sections 1, 2, 5 are repeated for L = 128 with the exact transfer-matrix density (data/exact_rho_m.csv,
 section names ending in _rhoTM; G weights then include the density error).
@@ -106,6 +108,19 @@ def main():
             q = np.log(sig / rho); dq = np.hypot(dsig / sig, drho / rho)
             fs, dfs, chi, _, n = wfit(ax, q, dq)
             fu = np.polyfit(ax, q, 1)[0]
+            # kappa: sigma_M/rho_m = A exp(-E_hop/T) rho_m^kappa, E_hop/T = 2|x|/3
+            kp, dkp, chk, _, nk = wfit(np.log(rho), q + 2 * ax / 3, dq)
+            fits.append({"section": "P6a_kappa" + ("" if src == "MC" else "_rhoTM"), "L": L, "x_max": xmax, "c": "", "estimator": "int",
+                         "n": nk, "value": kp, "err": dkp, "chi2": chk, "resid_slope": np.nan, "dresid_slope": np.nan,
+                         "free_slope": kp, "dfree_slope": dkp, "pred_slope": 0.0, "R_over_a_min": np.nan, "R_over_a_max": np.nan})
+            # observation: capture rate k = Gamma_c/rho^2 = 1/(2 tau rho) (linearised bimolecular relaxation);
+            # effective density exponent lambda of k exp(E_hop/T) ~ rho^lambda
+            Gt = np.array([r["G_tail"] for r in P]); dGt = np.array([r["dG_tail"] for r in P])
+            lk = -np.log(2 * Gt * rho) + 2 * ax / 3
+            lam, dlam, chl, _, nl = wfit(np.log(rho), lk, np.hypot(dGt / Gt, drho / rho))
+            fits.append({"section": "capture_rate_exponent" + ("" if src == "MC" else "_rhoTM"), "L": L, "x_max": xmax, "c": "", "estimator": "tail",
+                         "n": nl, "value": lam, "err": dlam, "chi2": chl, "resid_slope": np.nan, "dresid_slope": np.nan,
+                         "free_slope": lam, "dfree_slope": dlam, "pred_slope": 0.0, "R_over_a_min": np.nan, "R_over_a_max": np.nan})
             fits.append({"section": "P6a_sigma_over_rho" + ("" if src == "MC" else "_rhoTM"), "L": L, "x_max": xmax, "c": "", "estimator": "int", "n": n,
                          "value": fu, "err": np.nan, "chi2": chi, "resid_slope": np.nan, "dresid_slope": np.nan,
                          "free_slope": fs, "dfree_slope": dfs, "pred_slope": -2 / 3,
