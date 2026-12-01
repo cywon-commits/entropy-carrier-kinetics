@@ -12,7 +12,8 @@ x <= -5 is reported as a sensitivity check).  P_esc from src/pesc.py with c = c_
 3. Exponent g from C_{+-}(r) ~ r^(-g): weighted fit of ln C_{+-} vs ln r on 2 <= r <= R (c_geo, from
    the measured rho), per (L, x); C_{same}(r) the same way.
 4. Saturated side x >= 2: mean and range of G.
-5. Mechanism: G sigma_GK and G sigma_GK / ln(1/rho) on the plateau side: slope of ln(...) vs |x|.
+5. P6a (review of T2): sigma_M / rho_m ~ exp(-E_hop/T); honeycomb d ln(sigma_M/rho_m)/d|x| = -2/3, with
+   sigma_M = chi_P/tau_P (weighted fit; 'value' holds the unweighted slope).
 6. Size dependence: z = (G_L - G_L')/sqrt(err^2 + err'^2) for L = 32/64 and 64/128 at equal x.
 Writes data/T2_fits.csv (sections 1, 2, 4, 5), data/T2_g_exponent.csv, data/T2_collapse.csv and
 data/G_scaling.csv (ensemble G(x), replaces the stage-3 single-run file).
@@ -88,16 +89,15 @@ def main():
             fits.append({"section": "rho_asymptotic", "L": L, "x_max": xmax, "c": "", "estimator": "", "n": n,
                          "value": np.nan, "err": np.nan, "chi2": chi, "resid_slope": np.nan, "dresid_slope": np.nan,
                          "free_slope": fs, "dfree_slope": dfs, "pred_slope": 8 / 21, "R_over_a_min": np.nan, "R_over_a_max": np.nan})
-            # mechanism
-            for name, q, dq in (("G_sigma", [r["G_tail"] * r["sigma_GK"] for r in P],
-                                 [r["G_tail"] * r["sigma_GK"] * np.hypot(r["dG_tail"] / r["G_tail"], r["dsigma_GK"] / r["sigma_GK"]) for r in P]),):
-                q, dq = np.array(q), np.array(dq)
-                for lab, qq in (("G_sigma", q), ("G_sigma_over_ln", q / np.log(1 / rho))):
-                    fs, dfs, chi, _, n = wfit(ax, np.log(qq), dq / q)
-                    fits.append({"section": "mechanism_" + lab, "L": L, "x_max": xmax, "c": "", "estimator": "tail", "n": n,
-                                 "value": qq.max() / qq.min(), "err": np.nan, "chi2": chi, "resid_slope": np.nan,
-                                 "dresid_slope": np.nan, "free_slope": fs, "dfree_slope": dfs, "pred_slope": 0.0,
-                                 "R_over_a_min": np.nan, "R_over_a_max": np.nan})
+            # P6a: sigma_M / rho_m ~ exp(-E_hop/T), honeycomb: d ln(sigma_M/rho_m)/d|x| = -2/3
+            sig = np.array([r["sigma_M"] for r in P]); dsig = np.array([r["dsigma_M"] for r in P])
+            q = np.log(sig / rho); dq = np.hypot(dsig / sig, drho / rho)
+            fs, dfs, chi, _, n = wfit(ax, q, dq)
+            fu = np.polyfit(ax, q, 1)[0]
+            fits.append({"section": "P6a_sigma_over_rho", "L": L, "x_max": xmax, "c": "", "estimator": "int", "n": n,
+                         "value": fu, "err": np.nan, "chi2": chi, "resid_slope": np.nan, "dresid_slope": np.nan,
+                         "free_slope": fs, "dfree_slope": dfs, "pred_slope": -2 / 3,
+                         "R_over_a_min": np.nan, "R_over_a_max": np.nan})
         S = [r for r in ok if r["L"] == L and r["x"] >= 2]
         if S:
             g = np.array([r["G_tail"] for r in S]); gi = np.array([r["G_int"] for r in S])

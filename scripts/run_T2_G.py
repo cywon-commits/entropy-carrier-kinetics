@@ -9,8 +9,9 @@ x in [-12, 12] with step 1 (step 0.5 for |x| <= 2).  Per (L, x):
     (Var(P), C_P, tau_P, mean square displacement) and, for x <= -6 and L >= 64, the monomer pair
     correlation C_{+-}(r), C_{++}(r) from npair snapshots per replica.
 Mobility: P = sum of dimer bond vectors is a state function, so <|dP(t)|^2> saturates at 2 Var(P)
-and lim <|dP|^2>/(4 N_v t) = 0 on a torus.  The script reports sigma_GK = Var(P) / (2 N_v tau_P,int),
-which equals the initial slope of <|dP|^2>/(4 N_v t) for an Ornstein-Uhlenbeck polarisation.
+and lim <|dP|^2>/(4 N_v t) = 0 on a torus.  The script reports the Maxwell-relaxation mobility
+sigma_M = chi_P / tau_P,int with chi_P = Var(P)/N_v (review of T2; = 2x the earlier sigma_GK, which
+was the initial slope of <|dP|^2>/(4 N_v t) for an Ornstein-Uhlenbeck polarisation).
 
 usage: python3 scripts/run_T2_G.py [--L 128 64 32] [--nrep 8] [--workers 4] [--dry-run]
 Writes data/T2_G_scaling.csv, data/T2_corr_curves.csv, data/T2_P_msd.csv, data/T2_pair_corr.csv,
@@ -32,7 +33,7 @@ XS = list(range(-12, -2)) + [v / 2 for v in range(-4, 5)] + list(range(3, 13))
 NMIN, NPASS, NPAIR = 30, 4, 400
 COLS = ["L", "x", "nrep", "seed0", "passes", "tau_est", "t_eq", "t_meas", "dt",
         "p", "dp", "rho_m", "drho_m", "nmono", "G_int", "dG_int", "G_tail", "dG_tail",
-        "tauP_int", "dtauP_int", "tauP_tail", "dtauP_tail", "varP_per_Nv", "dvarP_per_Nv", "sigma_GK", "dsigma_GK",
+        "tauP_int", "dtauP_int", "tauP_tail", "dtauP_tail", "varP_per_Nv", "dvarP_per_Nv", "sigma_M", "dsigma_M",
         "z_eq_p", "eq_ok", "fs_ok", "len_ok", "events", "cpu_s", "commit"]
 
 
@@ -59,12 +60,12 @@ def cov(tables):
 
 
 def pol(tx, ty, Nv):
-    """Var(P)/N_v, tau_P (int, tail) and sigma_GK from the PX, PY multi-tau tables of a replica set."""
+    """chi_P = Var(P)/N_v, tau_P (int, tail) and sigma_M = chi_P/tau_P,int from the PX, PY multi-tau tables."""
     t, cx = cov(tx); _, cy = cov(ty)
     c = cx + cy
     C = c / c[0]
     ti, tt = tau_int(t, C), tau_tail(t, C)
-    return np.array([c[0] / Nv, ti, tt, c[0] / (2 * Nv * ti)])
+    return np.array([c[0] / Nv, ti, tt, c[0] / (Nv * ti)])
 
 
 def run_point(L, x, nrep, commit):
@@ -176,7 +177,7 @@ def main():
                         csv.writer(f).writerows(rows)
             d = dict(zip(COLS, row))
             print("L=%3d x=%+5.1f rho=%.5f nmono=%8.1f G=%9.2f/%9.2f tauP=%8.2f sigma=%.3g pass=%d eq=%d fs=%d cpu=%.0fs"
-                  % (d["L"], d["x"], d["rho_m"], d["nmono"], d["G_int"], d["G_tail"], d["tauP_int"], d["sigma_GK"],
+                  % (d["L"], d["x"], d["rho_m"], d["nmono"], d["G_int"], d["G_tail"], d["tauP_int"], d["sigma_M"],
                      d["passes"], d["eq_ok"], d["fs_ok"], d["cpu_s"]), flush=True)
 
 
