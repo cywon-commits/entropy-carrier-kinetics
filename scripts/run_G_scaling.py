@@ -1,6 +1,6 @@
 """Relaxation scaling function G(x) = tau/tau0 in the honeycomb scaling model (predictions P3, P4).
 
-Writes data/G_scaling.csv with columns x, L, p_dimer, tau_int, tau_fit.
+Stage-3 run (superseded by scripts/run_T2_G.py). Writes data/stage3/G_scaling.csv with columns x, L, p_dimer, tau_int, tau_fit.
 tau_int: integral of the magnetisation autocorrelation up to C < 0.03.
 tau_fit: exponential fit of C(t) on 0.08 < C < 0.7.
 """
@@ -33,7 +33,7 @@ if __name__ == "__main__":
     jobs = [(x, 32, 3000) for x in xs] + [(x, 64, 1500) for x in [-8, -6, -4, 0, 4, 8]]
     with ThreadPoolExecutor(os.cpu_count() or 2) as ex:
         res = list(ex.map(lambda a: run(*a), jobs))
-    with open(os.path.join(ROOT, "data", "G_scaling.csv"), "w", newline="") as f:
+    with open(os.path.join(ROOT, "data", "stage3", "G_scaling.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["x", "L", "p_dimer", "tau_int", "tau_fit"])
         w.writerows(res)

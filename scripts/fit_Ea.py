@@ -1,10 +1,10 @@
 """Arrhenius fits of the monopole-number relaxation time: E_a(H) and the monopole-density gap.
 
-Uses data/pyrochlore_tau_L12.csv for H <= 3 and data/pyrochlore_tau_L8.csv for H > 3.
+Stage-3 analysis (superseded by scripts/fit_T1_Ea.py). Uses data/stage3/pyrochlore_tau_L12.csv for H <= 3 and data/stage3/pyrochlore_tau_L8.csv for H > 3.
 E_a_raw      : slope of ln tau_N versus 1/T
 E_a_logcorr  : slope of ln[tau_N / ln(1/rho_m)]  (2D recombination log factor)
 rho_gap      : slope of -ln rho_m versus 1/T     (compare with (8/7) Delta_m, prediction P5)
-Writes data/Ea_fits.csv.
+Writes data/stage3/Ea_fits.csv.
 """
 import os, sys, csv
 import numpy as np
@@ -15,7 +15,7 @@ from husimi import Ea_prediction  # noqa: E402
 
 
 def load(L):
-    with open(os.path.join(ROOT, "data", f"pyrochlore_tau_L{L}.csv")) as f:
+    with open(os.path.join(ROOT, "data", "stage3", f"pyrochlore_tau_L{L}.csv")) as f:
         return [{k: float(v) for k, v in r.items()} for r in csv.DictReader(f)]
 
 
@@ -39,7 +39,7 @@ if __name__ == "__main__":
         out.append([H, float(Ea_prediction(H)), E, dE, El, dEl, Er, Dm, 8 / 7 * Dm if H > 0 else 2.0])
         print("H=%.1f pred=%.2f | Ea=%.2f+-%.2f  Ea(logcorr)=%.2f+-%.2f | rho gap=%.2f (8/7 Dm=%.2f)"
               % (H, out[-1][1], E, dE, El, dEl, Er, out[-1][8]))
-    with open(os.path.join(ROOT, "data", "Ea_fits.csv"), "w", newline="") as f:
+    with open(os.path.join(ROOT, "data", "stage3", "Ea_fits.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["H", "Ea_pred", "Ea_raw", "dEa_raw", "Ea_logcorr", "dEa_logcorr", "rho_gap", "Delta_m", "rho_gap_pred"])
         w.writerows(out)
