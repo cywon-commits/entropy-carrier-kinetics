@@ -63,5 +63,5 @@ Seeds and run parameters are fixed in the scripts. Record the commit hash with a
 
 ## Status
 
-Stage 3 (small calculations) is done; stage 4 tasks are listed in `docs/research_plan.md`.
+Stage 3 (small calculations) is done. The stage-4 request for Claude Code is `docs/stage4_request.md`.
 The repository stays private until submission. License: MIT.
