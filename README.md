@@ -29,13 +29,14 @@ check, is kept in the Claude Doc
 | `src/kasteleyn_monomers.py` | Exact two-monomer correlation Z2(r)/Z0 of the honeycomb dimer model (Kasteleyn, liquid cylinder) |
 | `src/tm_monomer_dimer.py` | Strip transfer matrix of the honeycomb monomer-dimer (scaling) model: exact rho_m(x) |
 | `src/tm_six_vertex.py` | Six-vertex (square ice) transfer matrix: monopole exponent from the conformal gap |
+| `src/honeycomb_md_ramp.c` | Driven honeycomb model: work along a protocol x(t) (T4) |
 | `src/tiafm_nfold.c`, `src/square_ice_nfold.c` | T3 contrast models: triangular Ising antiferromagnet, square ice with monopole cost |
 | `src/pesc.py` | Pair-escape factor P_esc(rho) of P6′ (g = 1/2, c fixed from the honeycomb geometry, c_geo = 0.806) |
 | `scripts/` | Runs that produce every file in `data/` |
 | `data/` | CSV outputs (see below) |
 | `figures/` | Figure scripts and outputs |
 | `tests/` | Unit tests reproducing the stage-3 values and the equivalence of the n-fold and discrete codes |
-| `docs/stage4_report.md` | Stage-4 results (T1–T3 done) |
+| `docs/stage4_report.md` | Stage-4 results (T1–T4 done) |
 
 ## Reproduce
 
@@ -61,6 +62,15 @@ python3 scripts/exact_g_square_ice.py        # data/exact_g_square_ice.csv (g = 
 python3 scripts/run_T3.py a; python3 scripts/run_T3.py b; python3 scripts/run_T3.py c   # data/T3{a,b,c}_*.csv (~6 core-h)
 python3 scripts/fit_T3.py                    # data/T3_fits.csv
 python3 figures/fig_classification.py        # figures/fig_classification.{png,pdf} (Fig. 5 candidate)
+# after the T3 review: P7 kinetic overlay, kappa (in fit_T2_G.py / fit_T3.py)
+python3 scripts/compare_P7.py                # data/P7_tau_vs_G.csv, P7_tau_vs_G_summary.csv
+python3 figures/fig_P7_collapse.py           # figures/fig_P7_collapse.{png,pdf}
+# stage 4, T4 (redesigned):
+python3 scripts/exact_thermo_tm.py           # data/exact_thermo.csv (~1 core-h)
+python3 scripts/run_T4.py plan               # data/T4_plan.json, T4_zeta.csv (end points, predictions, cost estimate)
+python3 scripts/run_T4.py run                # data/T4_runs.csv (~5 core-h)
+python3 scripts/fit_T4.py                    # data/T4_summary.csv, T4_runs_annotated.csv
+python3 figures/fig_T4_dissipation.py        # figures/fig_T4_dissipation.{png,pdf}
 # stage 3 (single runs, superseded; outputs in data/stage3/):
 python3 scripts/run_G_scaling.py; python3 scripts/run_pyrochlore_tau.py 12 --H 0 1 1.5 2 2.5 3 --k 4 4.75 5.5 6.25 7 --fac 1500 --pref 0.2
 python3 scripts/run_pyrochlore_tau.py 8 --H 0 1 1.5 2 2.5 3 3.5 4 4.5 5 --k 4 5 6 7 8 --fac 2000 --pref 0.1; python3 scripts/fit_Ea.py
@@ -81,6 +91,10 @@ Korean labels (to be replaced by English labels for the manuscript).
 | `data/T3a_tiafm.csv`, `data/T3b_tiafm_field.csv`, `data/T3c_square_ice.csv` | per-point results (taus, densities, polarisation, checks, seed, commit) | T3 (a), (b), (c) |
 | `data/T3a_curves.csv`, `data/T3b_curves.csv`, `data/T3c_curves.csv`, `data/T3c_pair_corr.csv` | correlation curves; charge pair correlation | T3 |
 | `data/T3_fits.csv`, `data/T3_params.json` | barriers, z, P6′, P5′, P6a for the contrast models; run parameters | T3 |
+| `data/P7_tau_vs_G.csv`, `data/P7_tau_vs_G_summary.csv` | H, T, x, tau_N, G(x), ratio ± err; per-H summary | P7 kinetic part (T1 vs T2) |
+| `data/exact_thermo.csv` | W, x, f, n_d, Var(N_d)/N_v, S | transfer-matrix thermodynamics for T4 |
+| `data/T4_plan.json`, `data/T4_zeta.csv` | end points, dS, thermodynamic lengths, protocol tables; friction zeta(x) | T4 inputs (fixed before the runs) |
+| `data/T4_runs.csv`, `data/T4_runs_annotated.csv`, `data/T4_summary.csv` | Sigma ± stat, beta dF ± sys, prediction, ratio, Var(beta W); r*, gains | T4 |
 | `data/stage3/` | stage-3 single-run files (G_scaling, pyrochlore_tau_L8/L12, Ea_fits) | kept for reference only |
 | `data/T1_pyrochlore_tau.csv` | L, H, T, rho_m, fpin, tauN/tauM (int, tail) ± err, C_M two-exp fit, checks, seed, commit | stage 4, n-fold, L = 8, 12, 16, 8 replicas |
 | `data/T1_corr_curves.csv` | L, H, T, obs, t, C | replica-combined C_M, C_N |
@@ -99,5 +113,5 @@ Seeds and run parameters are fixed in the scripts. Record the commit hash with a
 
 ## Status
 
-Stage 3 (small calculations) is done. Stage 4 (`docs/stage4_request.md`): T1–T3 and the exact checks (g, rho_m) are done, see `docs/stage4_report.md`; T4 is next.
+Stage 3 (small calculations) is done. Stage 4 (`docs/stage4_request.md`): T1–T4 and the exact checks (g, rho_m, thermodynamics) are done, see `docs/stage4_report.md`.
 The repository stays private until submission. License: MIT.
