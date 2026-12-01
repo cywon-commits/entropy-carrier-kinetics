@@ -14,7 +14,9 @@ Also:
     and no free parameter besides the amplitude A (src/pesc.py; c = c_geo, 1, 2).  Reported per (L, H):
     the Arrhenius slope implied by P6' on the same points, the measured slope, the amplitude-only fit
     (chi2/dof) and the residual slope of ln tau_N - ln(rho/P_esc) - (2 Delta_m + E_hop)/T;
-  * P5' (crossover form of the density): slope of -ln(rho^2/P_esc) vs 1/T against 2 Delta_m.
+  * P5' (crossover form of the density): slope of -ln(rho^2/P_esc) vs 1/T against 2 Delta_m;
+  * the same with the exact scaling-limit density rho_TM(x = (H - H_c)/T) (c = 'geo_rhoTM'; points with
+    -12 <= x only), and the mean ratio of the measured full-model density to it.
 Writes data/T1_Ea_fits.csv, data/T1_fastmode.csv, data/T1_Hmax.csv, data/T1_P6prime.csv and
 data/Ea_fits.csv (L = 16 ensemble fits; replaces the stage-3 single-run file).
 """
@@ -166,8 +168,27 @@ def main():
                 r["H_max_cusp"], r["dH_max_cusp"], r["cusp_slope_left"], r["cusp_slope_right"]))
 
 
+def exact_rho_interp():
+    """Cubic interpolation of ln rho_TM(x) of the honeycomb scaling model (data/exact_rho_m.csv) and of its
+    relative error; NaN outside [-12, 12]."""
+    p = os.path.join(ROOT, "data", "exact_rho_m.csv")
+    if not os.path.exists(p):
+        return None
+    from scipy.interpolate import CubicSpline
+    R = sorted(csv.DictReader(open(p)), key=lambda r: float(r["x"]))
+    x = np.array([float(r["x"]) for r in R]); lr = np.log([float(r["rho_exact"]) for r in R])
+    er = np.array([float(r["err"]) / float(r["rho_exact"]) for r in R])
+    cs, ce = CubicSpline(x, lr), CubicSpline(x, er)
+    def f(xx):
+        xx = np.asarray(xx, float)
+        ok = (xx >= x[0]) & (xx <= x[-1])
+        return np.where(ok, np.exp(cs(np.clip(xx, x[0], x[-1]))), np.nan), np.where(ok, np.abs(ce(np.clip(xx, x[0], x[-1]))), np.nan)
+    return f
+
+
 def p6prime(D):
     out = []
+    ex = exact_rho_interp()
     for L in sorted({int(r["L"]) for r in D}):
         for H in sorted({r["H"] for r in D}):
             if H == 0:
@@ -179,22 +200,33 @@ def p6prime(D):
             tau = np.array([r["tauN_tail"] for r in G]); s = np.array([r["dtauN_tail"] for r in G]) / tau
             Bh = float(barrier_full(H))
             Eraw, dEraw, _, _, _ = wfit(iT, np.log(tau), s)
-            for cname, c in C_SET.items():
-                u = np.log(rho / P_esc(rho, c)) + Bh * iT          # P6' prediction of ln tau_N - ln A
-                Ed, _, _, _, _ = wfit(iT, u, s)                     # slope implied by P6' on these points
-                y = np.log(tau) - u
-                w = 1 / s ** 2
+            variants = [(cname, c, rho, s) for cname, c in C_SET.items()]
+            if ex is not None:       # exact scaling-limit density at x = (H - H_c)/T (honeycomb strip transfer matrix)
+                rx, erx = ex([(H - 6.0) / r["T"] for r in G])
+                if np.isfinite(rx).sum() >= 3:
+                    m = np.isfinite(rx)
+                    variants.append(("geo_rhoTM", C_SET["geo"], rx, np.hypot(s, erx)))
+            for cname, c, rho_v, s_v in variants:
+                msk = np.isfinite(rho_v)
+                iT_v, rho_v, s_v, tau_v = iT[msk], rho_v[msk], s_v[msk], tau[msk]
+                u = np.log(rho_v / P_esc(rho_v, c)) + Bh * iT_v          # P6' prediction of ln tau_N - ln A
+                Ed, _, _, _, _ = wfit(iT_v, u, s_v)                 # slope implied by P6' on these points
+                y = np.log(tau_v) - u
+                w = 1 / s_v ** 2
                 lnA = np.sum(w * y) / np.sum(w)
                 chi = np.sum(w * (y - lnA) ** 2) / (len(y) - 1)
-                rs, drs, _, _, _ = wfit(iT, y, s)
-                r5 = np.log(rho ** 2 / P_esc(rho, c))
-                g5, dg5, _, _, _ = wfit(iT, -r5, np.array([r["drho_m"] for r in G]) / rho * 2)
-                out.append({"L": L, "H": H, "c": cname, "n": len(G), "barrier_2Dm_Ehop": Bh,
+                rs, drs, _, _, _ = wfit(iT_v, y, s_v)
+                r5 = np.log(rho_v ** 2 / P_esc(rho_v, c))
+                d5 = (np.array([r["drho_m"] for r in G])[msk] / rho_v * 2) if cname != "geo_rhoTM" else 2 * (s_v ** 2 - s[msk] ** 2) ** 0.5 + 1e-12
+                g5, dg5, _, _, _ = wfit(iT_v, -r5, d5)
+                rho, c_ = rho_v, c
+                out.append({"L": L, "H": H, "c": cname, "n": int(msk.sum()), "barrier_2Dm_Ehop": Bh,
                             "Ea_meas": Eraw, "dEa_meas": dEraw, "Ea_P6prime": Ed,
                             "rel_diff": (Eraw - Ed) / Ed, "sigma": (Eraw - Ed) / dEraw,
                             "lnA": lnA, "chi2_amp_only": chi, "resid_slope": rs, "dresid_slope": drs,
-                            "R_over_a_min": R_over_a(rho, c).min(), "R_over_a_max": R_over_a(rho, c).max(),
-                            "P_esc_max": P_esc(rho, c).max(), "P5p_slope": g5, "dP5p_slope": dg5,
+                            "R_over_a_min": R_over_a(rho_v, c).min(), "R_over_a_max": R_over_a(rho_v, c).max(),
+                            "P_esc_max": P_esc(rho_v, c).max(), "P5p_slope": g5, "dP5p_slope": dg5,
+                            "rho_full_over_TM_mean": float(np.nanmean(np.array([r["rho_m"] for r in G])[msk] / rho_v)) if cname == "geo_rhoTM" else np.nan,
                             "P5p_pred_2Dm": 2 * (6 - H) / 3, "fpin_min": min(r["fpin"] for r in G)})
     with open(os.path.join(ROOT, "data", "T1_P6prime.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, list(out[0].keys())); w.writeheader(); w.writerows(out)

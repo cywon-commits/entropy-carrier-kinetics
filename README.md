@@ -26,12 +26,16 @@ check, is kept in the Claude Doc
 | `src/pyrochlore_111_glauber.c` | Full pyrochlore spin ice in a [111] field, single-spin-flip Glauber (P5, P6) |
 | `src/pyrochlore_111_nfold.c`, `src/honeycomb_md_nfold.c` | Continuous-time (n-fold way) versions: same rates and time unit, two initial states, multi-tau correlators (stage 4) |
 | `src/corr.py` | tau_int (self-consistent window), tau_tail (C in [0.05, 0.5]), replica jackknife |
+| `src/kasteleyn_monomers.py` | Exact two-monomer correlation Z2(r)/Z0 of the honeycomb dimer model (Kasteleyn, liquid cylinder) |
+| `src/tm_monomer_dimer.py` | Strip transfer matrix of the honeycomb monomer-dimer (scaling) model: exact rho_m(x) |
+| `src/tm_six_vertex.py` | Six-vertex (square ice) transfer matrix: monopole exponent from the conformal gap |
+| `src/tiafm_nfold.c`, `src/square_ice_nfold.c` | T3 contrast models: triangular Ising antiferromagnet, square ice with monopole cost |
 | `src/pesc.py` | Pair-escape factor P_esc(rho) of P6′ (g = 1/2, c fixed from the honeycomb geometry, c_geo = 0.806) |
 | `scripts/` | Runs that produce every file in `data/` |
 | `data/` | CSV outputs (see below) |
 | `figures/` | Figure scripts and outputs |
 | `tests/` | Unit tests reproducing the stage-3 values and the equivalence of the n-fold and discrete codes |
-| `docs/stage4_report.md` | Stage-4 results (T1, T2 done) |
+| `docs/stage4_report.md` | Stage-4 results (T1–T3 done) |
 
 ## Reproduce
 
@@ -49,6 +53,14 @@ python3 figures/fig_Ea_vs_H.py               # figures/fig_Ea_vs_H.{png,pdf} (Fi
 python3 scripts/run_T2_G.py                  # data/T2_G_scaling.csv, T2_corr_curves.csv, T2_P_msd.csv, T2_pair_corr.csv, T2_params.json (~1 core-h)
 python3 scripts/fit_T2_G.py                  # data/T2_fits.csv, T2_g_exponent.csv, T2_collapse.csv, G_scaling.csv
 python3 figures/fig_G_scaling.py             # figures/fig_G_scaling.{png,pdf} (Fig. 3 candidate)
+# exact checks after the T2 review (commit 79e34a9):
+python3 scripts/exact_g.py                   # data/exact_g_pairs.csv, exact_g_fits.csv (g = 1/2 at zero density)
+python3 scripts/exact_rho_tm.py              # data/exact_rho_m.csv, exact_rho_m_W.csv (~1 core-h)
+python3 scripts/exact_g_square_ice.py        # data/exact_g_square_ice.csv (g = 1/3)
+# stage 4, T3 (commit 79e34a9):
+python3 scripts/run_T3.py a; python3 scripts/run_T3.py b; python3 scripts/run_T3.py c   # data/T3{a,b,c}_*.csv (~6 core-h)
+python3 scripts/fit_T3.py                    # data/T3_fits.csv
+python3 figures/fig_classification.py        # figures/fig_classification.{png,pdf} (Fig. 5 candidate)
 # stage 3 (single runs, superseded; outputs in data/stage3/):
 python3 scripts/run_G_scaling.py; python3 scripts/run_pyrochlore_tau.py 12 --H 0 1 1.5 2 2.5 3 --k 4 4.75 5.5 6.25 7 --fac 1500 --pref 0.2
 python3 scripts/run_pyrochlore_tau.py 8 --H 0 1 1.5 2 2.5 3 3.5 4 4.5 5 --k 4 5 6 7 8 --fac 2000 --pref 0.1; python3 scripts/fit_Ea.py
@@ -63,13 +75,19 @@ Korean labels (to be replaced by English labels for the manuscript).
 | --- | --- | --- |
 | `data/G_scaling.csv` | x, L, p_dimer, tau_int, tau_fit (= tau_tail), errors, rho_m, nrep, ok | ensemble G(x) from T2, L = 32, 64, 128, x = −12…12 (replaces the stage-3 single runs) |
 | `data/Ea_fits.csv` | H, Ea_pred, Ea_raw, Ea_logcorr, rho_gap, …, Ea_P6prime (c_geo, 1, 2) | ensemble Arrhenius fits of tau_N from T1, L = 16 (replaces stage 3) |
+| `data/exact_g_pairs.csv`, `data/exact_g_fits.csv` | W, direction, separation, Z2/Z0; g per W and extrapolated | exact zero-density exponent (honeycomb) |
+| `data/exact_rho_m.csv`, `data/exact_rho_m_W.csv` | x, rho_exact, err, W_max, MC comparison; rho_m per W | strip transfer matrix, W <= 20 |
+| `data/exact_g_square_ice.csv` | W, f, x_m, g; extrapolations | six-vertex conformal gap |
+| `data/T3a_tiafm.csv`, `data/T3b_tiafm_field.csv`, `data/T3c_square_ice.csv` | per-point results (taus, densities, polarisation, checks, seed, commit) | T3 (a), (b), (c) |
+| `data/T3a_curves.csv`, `data/T3b_curves.csv`, `data/T3c_curves.csv`, `data/T3c_pair_corr.csv` | correlation curves; charge pair correlation | T3 |
+| `data/T3_fits.csv`, `data/T3_params.json` | barriers, z, P6′, P5′, P6a for the contrast models; run parameters | T3 |
 | `data/stage3/` | stage-3 single-run files (G_scaling, pyrochlore_tau_L8/L12, Ea_fits) | kept for reference only |
 | `data/T1_pyrochlore_tau.csv` | L, H, T, rho_m, fpin, tauN/tauM (int, tail) ± err, C_M two-exp fit, checks, seed, commit | stage 4, n-fold, L = 8, 12, 16, 8 replicas |
 | `data/T1_corr_curves.csv` | L, H, T, obs, t, C | replica-combined C_M, C_N |
 | `data/T1_Ea_fits.csv` | L, H, slopes of ln tau_N, ln[tau_N/ln(1/rho)], -ln rho (tail and int) | Arrhenius fits per size |
 | `data/T1_fastmode.csv`, `data/T1_Hmax.csv` | fast mode of C_M (H <= 1.5); position of the E_a maximum | T1(b), T1(c) |
 | `data/T1_P6prime.csv` | L, H, c, measured vs P6′-implied slope, amplitude-only chi2, residual slope, P5′ slope | P6′ test on T1 |
-| `data/T2_G_scaling.csv` | L, x, p, rho_m, G (int, tail), tau_P, Var(P)/N_v, sigma_GK, checks, seed, commit | stage 4, honeycomb n-fold, 8 replicas |
+| `data/T2_G_scaling.csv` | L, x, p, rho_m, G (int, tail), tau_P, chi_P = Var(P)/N_v, sigma_M = chi_P/tau_P, checks, seed, commit | stage 4, honeycomb n-fold, 8 replicas |
 | `data/T2_corr_curves.csv`, `data/T2_P_msd.csv`, `data/T2_pair_corr.csv` | C_M, C_P; polarisation msd; C_{+-}(r), C_same(r) | T2 curves |
 | `data/T2_fits.csv`, `data/T2_g_exponent.csv`, `data/T2_collapse.csv` | P6′ amplitude fits, density crossover fits, mechanism; exponent g; size comparison | T2 fits |
 
@@ -81,5 +99,5 @@ Seeds and run parameters are fixed in the scripts. Record the commit hash with a
 
 ## Status
 
-Stage 3 (small calculations) is done. Stage 4 (`docs/stage4_request.md`): T1 and T2 are done, see `docs/stage4_report.md`; T3–T4 wait for the review of the T2 deviations (density crossover form, exponent g).
+Stage 3 (small calculations) is done. Stage 4 (`docs/stage4_request.md`): T1–T3 and the exact checks (g, rho_m) are done, see `docs/stage4_report.md`; T4 is next.
 The repository stays private until submission. License: MIT.

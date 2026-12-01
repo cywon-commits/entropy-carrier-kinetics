@@ -4,7 +4,7 @@
                    tau_loc (local spin autocorrelation) and tau_long (smallest-k height mode).  The run length
                    follows max(tau_long, tau_loc,int); C_loc has a much slower tail (global height shift), and
                    tau_loc,tail is flagged (tailloc_ok = 0) when the run is shorter than 500 tau_loc,tail.
-(b) neutral defect: TIAFM at h = 6J + delta, T = 0.25 J, delta/T = 1-8, L = 24, 48: tau_M, down-spin density.
+(b) neutral defect: TIAFM at h = 6J + delta, T = 0.25 J, delta/T = 1-8, L = 24, 48, 96, 192: tau_M, down-spin density.
 (c) flux type, E_hop = 0: square ice with monopole cost Delta = 1, Delta/T = 3-10, L = 32, 64 (and L = 128,
                    256 for Delta/T <= 7, where L = 64 has fewer than 30 monopoles): tau_N, rho_m,
                    polarisation (chi_P, tau_P, sigma_M = chi_P/tau_P,int), charge pair correlation.
@@ -198,7 +198,7 @@ def main():
         fn, cols, files = point_a, COLS_A, ("T3a_tiafm.csv", "T3a_curves.csv", None)
         heads = (cols, ["L", "T", "obs", "t", "C"], None)
     elif a.part == "b":
-        jobs = [(L, k) for L in (48, 24) for k in range(1, 9)]
+        jobs = [(L, k) for L in (192, 96, 48, 24) for k in range(1, 9)]
         fn, cols, files = point_b, COLS_B, ("T3b_tiafm_field.csv", "T3b_curves.csv", None)
         heads = (cols, ["L", "delta_over_T", "obs", "t", "C"], None)
     else:

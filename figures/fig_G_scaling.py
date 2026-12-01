@@ -7,7 +7,7 @@ Reads only data/T2_G_scaling.csv, data/T2_fits.csv, data/T2_pair_corr.csv, data/
 (b) G P_esc / rho / exp(4|x|/3) on the plateau side for c = c_geo, 1, 2 (flat if the form holds).
 (c) rho^2 / P_esc / exp(-2|x|/3) (crossover form of the density; flat if it holds).
 (d) C_{+-}(r) and C_{same}(r) at low density, with r^{-1/2} and r^{+1/2} guides.
-(e) Mechanism check: G sigma_GK and G sigma_GK / ln(1/rho).
+(e) P6a: sigma_M / rho_m with sigma_M = chi_P / tau_P,int, and the slope guide exp(-2|x|/3).
 (f) Polarisation relaxation time tau_P / tau0 and G.
 Writes figures/fig_G_scaling.{png,pdf}.
 """
@@ -102,14 +102,17 @@ def main():
 
     a = ax[4]
     for L in Ls:
-        Q = sorted([r for r in R if r["L"] == L and good(r)], key=lambda r: r["x"])
-        x = np.array([r["x"] for r in Q]); q = np.array([r["G_tail"] * r["sigma_GK"] for r in Q])
-        rho = np.array([r["rho_m"] for r in Q])
-        a.plot(x, q, mk[L] + "-", ms=3.5, color=col[L], lw=0.8, label=rf"$G\sigma_{{GK}}$, L = {L}")
-        a.plot(x, q / np.log(1 / rho), mk[L] + ":", ms=3.5, color=col[L], mfc="none", lw=0.8,
-               label=rf"$G\sigma_{{GK}}/\ln(1/\rho_m)$, L = {L}")
-    a.set_yscale("log"); a.set_xlabel("x"); a.set_ylabel("mechanism check")
-    a.legend(fontsize=6.5, ncol=1); a.set_title("(e) relaxation time x mobility", fontsize=10)
+        Q = sorted([r for r in R if r["L"] == L and good(r) and r["x"] <= 0], key=lambda r: r["x"])
+        x = np.array([r["x"] for r in Q]); rho = np.array([r["rho_m"] for r in Q])
+        sg = np.array([r["sigma_M"] for r in Q]); dsg = np.array([r["dsigma_M"] for r in Q])
+        a.errorbar(x, sg / rho, sg / rho * dsg / sg, fmt=mk[L], ms=3.5, color=col[L], capsize=2, label=f"L = {L}")
+    xx = np.linspace(-12, -3, 10)
+    Q = [r for r in R if r["L"] == max(Ls) and r["x"] == -5]
+    if Q:
+        y0 = Q[0]["sigma_M"] / Q[0]["rho_m"]
+        a.plot(xx, y0 * np.exp(-2 / 3 * (np.abs(xx) - 5)), "k--", lw=1, label=r"P6a: $\propto e^{-2|x|/3}$")
+    a.set_yscale("log"); a.set_xlabel("x"); a.set_ylabel(r"$\sigma_M/\rho_m$,  $\sigma_M = \chi_P/\tau_P$")
+    a.legend(fontsize=7); a.set_title("(e) P6a: mobility per carrier", fontsize=10)
 
     a = ax[5]
     for L in Ls:

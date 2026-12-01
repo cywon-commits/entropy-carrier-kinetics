@@ -15,6 +15,8 @@ x <= -5 is reported as a sensitivity check).  P_esc from src/pesc.py with c = c_
 5. P6a (review of T2): sigma_M / rho_m ~ exp(-E_hop/T); honeycomb d ln(sigma_M/rho_m)/d|x| = -2/3, with
    sigma_M = chi_P/tau_P (weighted fit; 'value' holds the unweighted slope).
 6. Size dependence: z = (G_L - G_L')/sqrt(err^2 + err'^2) for L = 32/64 and 64/128 at equal x.
+Sections 1, 2, 5 are repeated for L = 128 with the exact transfer-matrix density (data/exact_rho_m.csv,
+section names ending in _rhoTM; G weights then include the density error).
 Writes data/T2_fits.csv (sections 1, 2, 4, 5), data/T2_g_exponent.csv, data/T2_collapse.csv and
 data/G_scaling.csv (ensemble G(x), replaces the stage-3 single-run file).
 """
@@ -59,21 +61,31 @@ def main():
     ok = [r for r in R if r["eq_ok"] and r["fs_ok"] and r["len_ok"]]
     Ls = sorted({int(r["L"]) for r in R})
     fits = []
-    for L in Ls:
+    EX = {}
+    pex = os.path.join(D, "exact_rho_m.csv")
+    if os.path.exists(pex):
+        EX = {float(r["x"]): (float(r["rho_exact"]), float(r["err"])) for r in csv.DictReader(open(pex))}
+    for L, src in [(L, "MC") for L in Ls] + ([(max(Ls), "TM")] if EX else []):
         for xmax in (-3, -5):
             P = sorted([r for r in ok if r["L"] == L and r["x"] <= xmax], key=lambda r: r["x"])
             if len(P) < 3:
                 continue
-            ax = np.array([-r["x"] for r in P]); rho = np.array([r["rho_m"] for r in P]); drho = np.array([r["drho_m"] for r in P])
+            ax = np.array([-r["x"] for r in P])
+            if src == "MC":
+                rho = np.array([r["rho_m"] for r in P]); drho = np.array([r["drho_m"] for r in P])
+            else:   # exact transfer-matrix density (W <= 20; error = spread of the last three W)
+                rho = np.array([EX[r["x"]][0] for r in P]); drho = np.array([EX[r["x"]][1] for r in P])
             for cname, c in C_SET.items():
                 pe = P_esc(rho, c)
                 for est in ("tail", "int"):
                     G = np.array([r["G_" + est] for r in P]); s = np.array([r["dG_" + est] for r in P]) / G
+                    if src == "TM":
+                        s = np.hypot(s, drho / rho)
                     y = np.log(G) - np.log(rho / pe) - 4 * ax / 3
                     lnA, dlnA, chi = amp(y, s)
                     rs, drs, _, _, n = wfit(ax, y, s)
                     fs, dfs, chif, _, _ = wfit(ax, np.log(G * pe / rho), s)
-                    fits.append({"section": "G_P6prime", "L": L, "x_max": xmax, "c": cname, "estimator": est, "n": n,
+                    fits.append({"section": "G_P6prime" + ("" if src == "MC" else "_rhoTM"), "L": L, "x_max": xmax, "c": cname, "estimator": est, "n": n,
                                  "value": lnA, "err": dlnA, "chi2": chi, "resid_slope": rs, "dresid_slope": drs,
                                  "free_slope": fs, "dfree_slope": dfs, "pred_slope": 4 / 3,
                                  "R_over_a_min": R_over_a(rho, c).min(), "R_over_a_max": R_over_a(rho, c).max()})
@@ -81,12 +93,12 @@ def main():
                 lnB, dlnB, chi = amp(z + 2 * ax / 3, s5)
                 rs, drs, _, _, n = wfit(ax, z + 2 * ax / 3, s5)
                 fs, dfs, _, _, _ = wfit(ax, -z, s5)
-                fits.append({"section": "rho_crossover", "L": L, "x_max": xmax, "c": cname, "estimator": "", "n": n,
+                fits.append({"section": "rho_crossover" + ("" if src == "MC" else "_rhoTM"), "L": L, "x_max": xmax, "c": cname, "estimator": "", "n": n,
                              "value": lnB, "err": dlnB, "chi2": chi, "resid_slope": rs, "dresid_slope": drs,
                              "free_slope": fs, "dfree_slope": dfs, "pred_slope": 2 / 3,
                              "R_over_a_min": R_over_a(rho, c).min(), "R_over_a_max": R_over_a(rho, c).max()})
             fs, dfs, chi, _, n = wfit(ax, -np.log(rho), drho / rho)
-            fits.append({"section": "rho_asymptotic", "L": L, "x_max": xmax, "c": "", "estimator": "", "n": n,
+            fits.append({"section": "rho_asymptotic" + ("" if src == "MC" else "_rhoTM"), "L": L, "x_max": xmax, "c": "", "estimator": "", "n": n,
                          "value": np.nan, "err": np.nan, "chi2": chi, "resid_slope": np.nan, "dresid_slope": np.nan,
                          "free_slope": fs, "dfree_slope": dfs, "pred_slope": 8 / 21, "R_over_a_min": np.nan, "R_over_a_max": np.nan})
             # P6a: sigma_M / rho_m ~ exp(-E_hop/T), honeycomb: d ln(sigma_M/rho_m)/d|x| = -2/3
@@ -94,11 +106,11 @@ def main():
             q = np.log(sig / rho); dq = np.hypot(dsig / sig, drho / rho)
             fs, dfs, chi, _, n = wfit(ax, q, dq)
             fu = np.polyfit(ax, q, 1)[0]
-            fits.append({"section": "P6a_sigma_over_rho", "L": L, "x_max": xmax, "c": "", "estimator": "int", "n": n,
+            fits.append({"section": "P6a_sigma_over_rho" + ("" if src == "MC" else "_rhoTM"), "L": L, "x_max": xmax, "c": "", "estimator": "int", "n": n,
                          "value": fu, "err": np.nan, "chi2": chi, "resid_slope": np.nan, "dresid_slope": np.nan,
                          "free_slope": fs, "dfree_slope": dfs, "pred_slope": -2 / 3,
                          "R_over_a_min": np.nan, "R_over_a_max": np.nan})
-        S = [r for r in ok if r["L"] == L and r["x"] >= 2]
+        S = [r for r in ok if r["L"] == L and r["x"] >= 2] if src == "MC" else []
         if S:
             g = np.array([r["G_tail"] for r in S]); gi = np.array([r["G_int"] for r in S])
             fits.append({"section": "saturated_G", "L": L, "x_max": 2, "c": "", "estimator": "tail/int", "n": len(S),
