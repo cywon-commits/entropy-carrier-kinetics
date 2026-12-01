@@ -119,10 +119,13 @@ for s in ["top","right"]: ax.spines[s].set_visible(False)
 ax.set_title("(c) 결함 에너지: 모노폴 틈이 H_c에서 선형으로 닫힘",fontsize=10.5,loc="left",color=INK)
 
 # ---------------- (d,e,f) snapshots ----------------
-meta={-4:("고원 쪽",0.116,5.0),0:("임계장",0.400,0.67),4:("포화 쪽",0.844,0.79)}
+meta={-4:"고원 쪽",0:"임계장",4:"포화 쪽"}
+_G=list(csv.DictReader(open(os.path.join(ROOT,"data","G_scaling.csv"))))
+_Lm=max(int(r["L"]) for r in _G)
+_G={float(r["x"]):r for r in _G if int(r["L"])==_Lm}   # stage-4 ensemble (T2): measured rho_m and G = tau_int
 for col,x in enumerate([-4,0,4]):
     ax=fig.add_subplot(gs[1,col]); n,dA,dBv=sample(x)
-    nm,rho,G=meta[x]; S=scal(x)[0]
+    nm=meta[x]; rho=float(_G[x]["rho_m"]); G=float(_G[x]["tau_int"]); S=scal(x)[0]
     draw_honey(ax,n,dA,dBv,f"({'def'[col]}) {nm}  x = (H − H_c)/T = {x:+d}".replace("+0","0")+f"\nS = {S:.3f} k_B/스핀 · ρ_m = {rho:.2f} · τ/$\\tau_0$ ≈ {G:.2g}")
 # legend for snapshots
 lax=fig.add_axes([0.04,0.352,0.9,0.02]); lax.axis("off")
@@ -161,33 +164,47 @@ ax.text(-0.25,1.0,"①",fontsize=9,va="center",ha="right"); ax.text(-0.25,0.1,"�
 ax.text(-0.25,-0.45,"한 번에 생기고 한 번에 사라짐 (비용 2|Δm|, 소멸 비율 O(1)) ⇒ τ ≈ $\\tau_0$",fontsize=8.8,color=INK,va="center")
 
 # ---------------- (h) G(x) ----------------
+# stage-4 ensemble data (data/G_scaling.csv from T2, largest L, points passing all checks)
+from pesc import P_esc
 ax=fig.add_subplot(gs[2,1])
-Grows=[r for r in csv.DictReader(open(os.path.join(ROOT,"data","G_scaling.csv"))) if int(r["L"])==32]
-xs=np.array([float(r["x"]) for r in Grows]); G=[float(r["tau_int"]) for r in Grows]
-ax.semilogy(xs,G,color=BLUE,lw=2,marker="o",ms=5,mec="white",mew=1)
-xx=np.linspace(-9,-4,20); ax.semilogy(xx,0.06*np.exp(-(22/21)*xx)*np.log(1/(np.sqrt(2)/3*np.exp(xx/3)*1)),color=INK2,lw=1,ls=(0,(4,3)))
-ax.text(-3.3,25,r"$\propto e^{(22/21)|x|}\,\ln(1/\rho_m)$",fontsize=10,color=INK2)
+Grows=[r for r in csv.DictReader(open(os.path.join(ROOT,"data","G_scaling.csv")))]
+Lmax=max(int(r["L"]) for r in Grows)
+Grows=sorted([r for r in Grows if int(r["L"])==Lmax and r["ok"]=="1"],key=lambda r:float(r["x"]))
+xs=np.array([float(r["x"]) for r in Grows]); G=np.array([float(r["tau_fit"]) for r in Grows]); dG=np.array([float(r["dtau_fit"]) for r in Grows])
+ax.errorbar(xs,G,dG,color=BLUE,lw=2,marker="o",ms=5,mec="white",mew=1)
+fA=[r for r in csv.DictReader(open(os.path.join(ROOT,"data","T2_fits.csv"))) if r["section"]=="G_P6prime" and int(r["L"])==Lmax
+    and r["x_max"]=="-3" and r["c"]=="geo" and r["estimator"]=="tail"]
+pl=[r for r in Grows if float(r["x"])<=-3]
+if fA and pl:
+    xp=np.array([float(r["x"]) for r in pl]); rp=np.array([float(r["rho_m"]) for r in pl])
+    ax.semilogy(xp,np.exp(float(fA[0]["value"]))*rp/P_esc(rp)*np.exp(4*np.abs(xp)/3),color=INK2,lw=1,ls=(0,(4,3)))
+    ax.text(-11.5,3,r"$A\,(\rho_m/P_{esc})\,e^{4|x|/3}$",fontsize=10,color=INK2)
+ax.set_yscale("log")
 ax.axvline(0,color=INK,lw=1,ls=(0,(3,3)))
-ax.text(-8.6,6000,"고원: 느림",fontsize=9.5,color=INK); ax.text(3.2,6000,"포화: τ ≈ $\\tau_0$",fontsize=9.5,color=INK)
-ax.set_ylim(0.3,2e4); ax.set_xlabel("x = (H − H_c) / T"); ax.set_ylabel("자화 완화 시간 τ / $\\tau_0$")
+ax.text(-7.0,3e4,"고원: 느림",fontsize=9.5,color=INK); ax.text(3.2,3e4,"포화: τ ≈ $\\tau_0$",fontsize=9.5,color=INK)
+ax.set_ylim(0.3,3e5); ax.set_xlabel("x = (H − H_c) / T"); ax.set_ylabel("자화 완화 시간 τ / $\\tau_0$")
 ax.grid(color=GRID,lw=0.6,which="major"); ax.set_axisbelow(True)
 for s in ["top","right"]: ax.spines[s].set_visible(False)
-ax.set_title("(h) scaling 함수 G(x) = τ/$\\tau_0$ (Glauber, L = 32)",fontsize=10.5,loc="left",color=INK)
+ax.set_title(f"(h) scaling 함수 G(x) = τ/$\\tau_0$ (연속 시간 Glauber, L = {Lmax}, 복제본 8개)",fontsize=10.5,loc="left",color=INK)
 
 # ---------------- (i) E_a(H) ----------------
+# stage-4 ensemble data (data/Ea_fits.csv from T1, L = 16)
 ax=fig.add_subplot(gs[2,2])
 Hh=np.linspace(0.3,6,300); Dm=(6-Hh)/3; Ep=8/7*Dm+np.minimum(2*Dm,2*Hh/3)
-ax.plot(Hh,Ep,color=INK,lw=1.6,label="예측  (8/7)Δm + min(2Δm, 2H/3)")
+ax.plot(Hh,Ep,color=INK,lw=1.0,ls=(0,(4,3)),label="점근식  (8/7)Δm + min(2Δm, 2H/3)")
 Erows=list(csv.DictReader(open(os.path.join(ROOT,"data","Ea_fits.csv"))))
-Hm=[float(r["H"]) for r in Erows]; Ec=[float(r["Ea_logcorr"]) for r in Erows]; Er=[float(r["Ea_raw"]) for r in Erows]
-ax.plot(Hm,Ec,ls="none",marker="o",ms=8,color=BLUE,mec="white",mew=1.2,label="측정 (로그 보정)")
-ax.plot(Hm,Er,ls="none",marker="o",ms=8,mfc="white",mec=ORANGE,mew=1.8,label="측정 (보정 없음)")
+Hm=np.array([float(r["H"]) for r in Erows]); Er=np.array([float(r["Ea_raw"]) for r in Erows]); dEr=np.array([float(r["dEa_raw"]) for r in Erows])
+Ed=np.array([float(r["Ea_P6prime_cgeo"]) if r["Ea_P6prime_cgeo"] else np.nan for r in Erows])
+hi=Hm>=2
+ax.errorbar(Hm[hi],Er[hi],dEr[hi],ls="none",marker="o",ms=8,color=BLUE,mec="white",mew=1.2,label="측정 (L = 16, H ≥ 2J)")
+ax.errorbar(Hm[~hi],Er[~hi],dEr[~hi],ls="none",marker="o",ms=7,mfc="white",mec=FAINT,color=FAINT,mew=1.5,label="측정 (H < 2J, 주장 범위 밖)")
+ax.plot(Hm[hi],Ed[hi],ls="none",marker="D",ms=6,mfc="white",mec=ORANGE,mew=1.8,label="P6′ (측정 ρ_m, c_geo)")
 ax.plot([0],[2],marker="s",ms=7,color=INK,ls="none"); ax.text(0.15,1.75,"H = 0 (3차원): 2J",fontsize=8.5,color=INK2)
-ax.annotate("H_c/2: 최대 ≈ 22J/7",xy=(3,3.14),xytext=(3.4,3.65),fontsize=9,color=INK,arrowprops=dict(arrowstyle="-",color=INK2,lw=0.8))
-ax.set_xlim(-0.2,6.2); ax.set_ylim(0,4); ax.set_xlabel("H / J"); ax.set_ylabel("완화 장벽 E_a / J")
-ax.grid(color=GRID,lw=0.6); ax.set_axisbelow(True); ax.legend(frameon=False,fontsize=9,loc="lower left")
+ax.annotate("H_c/2 부근 최대",xy=(3,3.42),xytext=(3.5,3.85),fontsize=9,color=INK,arrowprops=dict(arrowstyle="-",color=INK2,lw=0.8))
+ax.set_xlim(-0.2,6.2); ax.set_ylim(0,4.2); ax.set_xlabel("H / J"); ax.set_ylabel("완화 장벽 E_a / J")
+ax.grid(color=GRID,lw=0.6); ax.set_axisbelow(True); ax.legend(frameon=False,fontsize=8.5,loc="lower left")
 for s in ["top","right"]: ax.spines[s].set_visible(False)
-ax.set_title("(i) 전체 모형의 완화 장벽: H_c/2에서 최대인 비단조 곡선",fontsize=10.5,loc="left",color=INK)
+ax.set_title("(i) 전체 모형의 완화 장벽: H_c/2 부근에서 최대인 비단조 곡선",fontsize=10.5,loc="left",color=INK)
 fig.savefig(os.path.join(ROOT,"figures","spin_ice_111_model.png"),dpi=170)
 fig.savefig(os.path.join(ROOT,"figures","spin_ice_111_model.pdf"))
 print("ok")
