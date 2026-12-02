@@ -1,0 +1,6 @@
+model,tau_label,n,slope,dslope,intercept,dintercept,chi2,pred_slope,source,note
+square_ice,tauN_tail,5,1.267360939,0.02173879144,-1.848499919,0.1039889792,1.857990112,1.312,data/T3_fits.csv,"pred = P6'-implied E_a/Delta (g = 1/3, c = 1/sqrt2)"
+tiafm_neutral,tauM_tail,6,0.02671145602,0.01827795799,-0.0855645449,0.08089164082,1.763024023,0,data/T3_fits.csv,dilute points delta/T >= 3
+tiafm_height,taulong_tail,6,-0.01593964155,0.009162662793,6.914870042,0.04376323101,0.9976164854,0,data/T3_fits.csv,
+tiafm_height,tauloc_int,6,0.03918493352,0.02111370227,5.484887332,0.09879126802,662.0301778,0,data/T3_fits.csv,
+spin_ice_honeycomb,G_tail,10,3.373690737,0.01798267193,-1.992887567,0.04698350789,1.853534312,3.458065617,"new descriptive fit for the figure (stage-4 plateau range x <= -3, L = 128; not used for any verdict)","pred = slope of the P6' curve (c_geo) on the same points, in units of Delta_m"

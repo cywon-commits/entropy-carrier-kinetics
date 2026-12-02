@@ -7,11 +7,12 @@
 //   Embedding (bond length a = 1): vertex (r, c) at (c sqrt3/2, 3r/2 + [(r+c) even]/2); (r+c) even
 //   = sublattice A, odd = B.  A monomer on A carries charge +1, on B charge -1.
 //
-// usage: honeycomb_md_nfold x L t_eq t_meas dt seed init [dts npair]
+// usage: honeycomb_md_nfold x L t_eq t_meas dt seed init [dts npair dumpfile]
 //   init 0 = columnar state (every vertical link of the brick lattice occupied: a perfect matching),
 //   init 1 = empty state (no dimers).
 //   dts   = sampling interval of the cumulative polarisation (default t_meas/20000);
-//   npair = number of snapshots for the monomer pair correlation (default 0 = off).
+//   npair = number of snapshots for the monomer pair correlation (default 0 = off);
+//   dumpfile = if given, the final configuration is written there as "link v w occupied" lines.
 // output:
 //   "summary p <dimer density per link> rho <monomer density per vertex> events <n> eps <events/s>"
 //   "M lag n sxy sx sy": multi-tau sums for the dimer density (= magnetisation up to sign/offset)
@@ -126,6 +127,10 @@ int main(int argc, char **argv) {
     double s = 0; long m = 0;
     for (long i = 0; i + k < iP; i++) { double ax = Px[i + k] - Px[i], ay = Py[i + k] - Py[i]; s += ax * ax + ay * ay; m++; }
     printf("P %.10g %.10g %ld\n", k * dts, s / m, m);
+  }
+  if (argc > 10) {
+    FILE *fd = fopen(argv[10], "w");
+    if (fd) { for (int l = 0; l < NL; l++) fprintf(fd, "%d %d %d %d\n", l, lk[l][0], lk[l][1], (int)n[l]); fclose(fd); }
   }
   if (npair > 0) {
     printf("PCN %d %.17g %.17g %d %d\n", nsnap, snpm, snsame, NA, NB);

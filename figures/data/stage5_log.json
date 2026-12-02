@@ -1,0 +1,121 @@
+{
+ "d1": {
+  "L": 24,
+  "init": "empty state",
+  "binary": "bin/honeycomb_md_nfold x 24 t_eq 1 1 seed 1 1 0 dumpfile",
+  "snapshots": [
+   {
+    "x": -6,
+    "seed": 5000040,
+    "t_eq": 5644.581712211267,
+    "tau_tail_L128": 112.89163424422533,
+    "t_eq_over_tau": 50.0,
+    "rho_m": 0.059027777777777776,
+    "rho_m_T2_L128": 0.057506735
+   },
+   {
+    "x": -3,
+    "seed": 5000070,
+    "t_eq": 219.9679615331763,
+    "tau_tail_L128": 4.399359230663526,
+    "t_eq_over_tau": 50.0,
+    "rho_m": 0.1597222222222222,
+    "rho_m_T2_L128": 0.16142215124999998
+   },
+   {
+    "x": 0,
+    "seed": 5000100,
+    "t_eq": 200.0,
+    "tau_tail_L128": 0.613265036959789,
+    "t_eq_over_tau": 326.1232712555791,
+    "rho_m": 0.4236111111111111,
+    "rho_m_T2_L128": 0.39946156125
+   },
+   {
+    "x": 3,
+    "seed": 5000130,
+    "t_eq": 200.0,
+    "tau_tail_L128": 0.7166513175341456,
+    "t_eq_over_tau": 279.0757445170968,
+    "rho_m": 0.7673611111111112,
+    "rho_m_T2_L128": 0.7505886024999999
+   },
+   {
+    "x": 6,
+    "seed": 5000160,
+    "t_eq": 200.0,
+    "tau_tail_L128": 0.9664262420921752,
+    "t_eq_over_tau": 206.94802281758044,
+    "rho_m": 0.9583333333333334,
+    "rho_m_T2_L128": 0.94960136
+   }
+  ],
+  "seconds": 0.07
+ },
+ "d2": {
+  "L": 8,
+  "series": {
+   "plateau_first": {
+    "x": -4.0,
+    "seed": 424242,
+    "t_eq": 628.4365917701391,
+    "pair_creations_examined": 1,
+    "frames": 3,
+    "outcome": "minus charge annihilated with another charge",
+    "rule": "first pair creation after equilibration"
+   },
+   "plateau_separating": {
+    "x": -4.0,
+    "seed": 424242,
+    "t_eq": 628.4365917701391,
+    "pair_creations_examined": 56,
+    "frames": 6,
+    "outcome": "charges 3 or more bonds apart",
+    "rule": "first pair creation after equilibration whose charges reach 3 bonds apart"
+   },
+   "saturated": {
+    "x": 4.0,
+    "seed": 434343,
+    "t_eq": 200.0,
+    "frames": 23,
+    "outcome": "the dimer was removed",
+    "rule": "first dimer creation after equilibration, until that dimer is removed"
+   }
+  },
+  "seconds": 0.11,
+  "note": "the 8 x 8 window is the whole periodic L = 8 system; link ids follow the L = 8 brick lattice"
+ },
+ "d4": {
+  "lnA_source": "data/T2_fits.csv section G_P6prime, L = 128, x_max = -3, estimator tail",
+  "baseline": {
+   "32": {
+    "ln_C": 0.513281277742083,
+    "d_ln_C": 0.01409585126329287,
+    "n": 5
+   },
+   "64": {
+    "ln_C": 0.48616508837717604,
+    "d_ln_C": 0.009429043142246464,
+    "n": 9
+   },
+   "128": {
+    "ln_C": 0.44292653841414265,
+    "d_ln_C": 0.008141336408864597,
+    "n": 10
+   }
+  },
+  "baseline_rule": "weighted mean of ln(sigma_M/rho_m) + 2|x|/3 over ok points with x <= -3 (slope fixed at -2/3)"
+ },
+ "d5": {
+  "fit": "weighted least squares of ln tau_N,tail vs 1/T on the used points, slope error scaled by max(1, sqrt(chi2/dof)) (as scripts/fit_T1_Ea.py)",
+  "P6prime_line": "best straight line through lnA + ln(rho/P_esc(rho, c_geo)) + (2 Delta_m + E_hop)/T at the used points; rho = measured rho_m (cgeo) or the exact scaling density at x = (H - 6)/T from fig2_exact_thermo.csv (rhoTM, x >= -12)"
+ },
+ "d3": {
+  "wall_seconds": 7286,
+  "cpu_seconds": 26786,
+  "workers": 4,
+  "method": "power iteration, five-point stencil h = 0.02",
+  "W": "14, 16, 18 on x in [-12, 12] step 0.1; 20 on x = -12, -11.5, ..., -5.5",
+  "raw": "data/stage5_tm_raw.csv"
+ }
+}
